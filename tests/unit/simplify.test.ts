@@ -48,6 +48,15 @@ describe('simplifyDebts', () => {
     expect(total).toBeCloseTo(66.67, 2);
   });
 
+  it('les montants dans les settlements sont arrondis à 2 décimales', () => {
+    // 10€ / 3 personnes → soldes avec beaucoup de décimales
+    const result = simplifyDebts({ a: 6.666666666, b: -3.333333333, c: -3.333333333 });
+    for (const s of result) {
+      const rounded = Math.round(s.amount * 100) / 100;
+      expect(s.amount).toBe(rounded);
+    }
+  });
+
   it('5 personnes — nombre minimum de settlements', () => {
     // 2 créditeurs, 3 débiteurs → minimum 3 settlements (max(2,3))
     const balances = { a: 50, b: 30, c: -20, d: -40, e: -20 };
