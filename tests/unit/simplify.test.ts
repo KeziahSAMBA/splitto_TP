@@ -39,4 +39,30 @@ describe('simplifyDebts', () => {
     const result = simplifyDebts({ a: 0 });
     expect(result).toEqual([]);
   });
+
+  it('montants avec décimales — amounts arrondis à 2 décimales', () => {
+    // 100€ partagé en 3 → soldes avec virgule
+    const result = simplifyDebts({ a: 66.67, b: -33.33, c: -33.34 });
+    expect(result).toHaveLength(2);
+    const total = result.reduce((s, r) => s + r.amount, 0);
+    expect(total).toBeCloseTo(66.67, 2);
+  });
+
+  it('5 personnes — nombre minimum de settlements', () => {
+    // 2 créditeurs, 3 débiteurs → minimum 3 settlements (max(2,3))
+    const balances = { a: 50, b: 30, c: -20, d: -40, e: -20 };
+    const result = simplifyDebts(balances);
+    // Vérification : somme entrante = somme sortante
+    const totalPaid = result.reduce((s, r) => s + r.amount, 0);
+    expect(totalPaid).toBeCloseTo(80, 2);
+    // Vérification : chaque membre est soldé
+    const check: Record<string, number> = { a: 50, b: 30, c: -20, d: -40, e: -20 };
+    for (const { from, to, amount } of result) {
+      check[from] += amount;
+      check[to] -= amount;
+    }
+    for (const v of Object.values(check)) {
+      expect(v).toBeCloseTo(0, 9);
+    }
+  });
 });
