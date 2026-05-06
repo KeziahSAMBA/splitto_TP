@@ -11,6 +11,10 @@ import type { Balances, Settlement } from './types';
 
 type Entry = [id: string, balance: number];
 
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
 function sortedCreditors(balances: Balances): Entry[] {
   return Object.entries(balances)
     .filter(([, b]) => b > 0)
@@ -40,7 +44,7 @@ export function simplifyDebts(balances: Balances): Settlement[] {
     const [debtorId, debt] = debtors[di];
     const amount = Math.min(credit, -debt);
 
-    settlements.push({ from: debtorId, to: creditorId, amount });
+    settlements.push({ from: debtorId, to: creditorId, amount: round2(amount) });
 
     creditors[ci] = [creditorId, credit - amount];
     debtors[di] = [debtorId, debt + amount];
