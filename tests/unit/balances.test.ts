@@ -187,6 +187,87 @@ describe('computeBalances', () => {
     expect(balances.bob).toBe(0);
   });
 
+  // ─── Tests additionnels pour tuer les mutants survivants ────────────────────
+
+  it('payeur non-membre du groupe — son solde ne doit PAS apparaître dans les balances', () => {
+    // Tue le mutant: `paidBy in balances` → `true` (ligne 24)
+    const group = makeGroup(['alice', 'bob']);
+    const expense = makeExpense({
+      amount: 60,
+      paidBy: 'xavier', // xavier N'EST PAS dans le groupe
+      split: { mode: 'equal', beneficiaries: ['alice', 'bob'] },
+    });
+
+    const balances = computeBalances(group, [expense]);
+
+    // xavier ne doit pas avoir de clé dans les balances
+    expect('xavier' in balances).toBe(false);
+    // alice et bob se partagent 60€ mais personne n'est crédité (payeur hors groupe)
+    expect(balances.alice).toBeCloseTo(-30);
+    expect(balances.bob).toBeCloseTo(-30);
+  });
+
+  it('weighted : clé de poids pour un non-membre ignorée', () => {
+    // Tue le mutant: `memberId in balances` → `true` pour la branche weighted (ligne 38)
+    const group = makeGroup(['alice', 'bob']);
+    const expense = makeExpense({
+      amount: 60,
+      paidBy: 'alice',
+      split: { mode: 'weighted', weights: { alice: 1, bob: 1, xavier: 2 } },
+    });
+
+    const balances = computeBalances(group, [expense]);
+
+    // xavier n'est pas dans le groupe → sa part (30€) est ignorée dans les balances
+    expect('xavier' in balances).toBe(false);
+    // alice: +60 - 15 = +45 (seuls alice et bob sont dans le groupe)
+    expect(balances.alice).toBeCloseTo(45);
+    expect(balances.bob).toBeCloseTo(-15);
+  });
+
+  it('percentage : clé de pourcentage pour un non-membre ignorée', () => {
+    // Tue le mutant: `memberId in balances` → `true` pour la branche percentage (ligne 54)
+    const group = makeGroup(['alice', 'bob']);
+    const expense = makeExpense({
+      amount: 100,
+      paidBy: 'alice',
+      split: { mode: 'percentage', percentages: { alice: 50, bob: 25, xavier: 25 } },
+    });
+
+    const balances = computeBalances(group, [expense]);
+
+    expect('xavier' in balances).toBe(false);
+    // alice: +100 - 50 = +50
+    expect(balances.alice).toBeCloseTo(50);
+    // bob: -25
+    expect(balances.bob).toBeCloseTo(-25);
+  });
+
+  it('percentage isLast : le dernier bénéficiaire absorbe les centimes (arrondi non-trivial)', () => {
+    // Tue les mutants: `isLast = false` (ligne 49) et `entries.length + 1` (ligne 49)
+    // Avec 33.333% chacun, la somme des arrondis vaut 99.99 si isLast est ignoré
+    const group = makeGroup(['alice', 'bob', 'carol']);
+    const expense = makeExpense({
+      amount: 100,
+      paidBy: 'alice',
+      split: {
+        mode: 'percentage',
+        percentages: { alice: 33.333, bob: 33.333, carol: 33.334 },
+      },
+    });
+
+    const balances = computeBalances(group, [expense]);
+
+    // La somme des soldes DOIT être exactement 0 (au centime près)
+    const sum = balances.alice + balances.bob + balances.carol;
+    expect(sum).toBeCloseTo(0, 2);
+
+    // alice paie 100€, déduit ~33.33 → net ~66.67
+    expect(balances.alice).toBeCloseTo(66.67, 1);
+    // Le dernier bénéficiaire (carol) reçoit le reste : 100 - 33.33 - 33.33 = 33.34
+    expect(balances.carol).toBeCloseTo(-33.34, 1);
+  });
+
   it('très grand nombre de membres (10)', () => {
     const ids = Array.from({ length: 10 }, (_, i) => `m${i}`);
     const group = makeGroup(ids);

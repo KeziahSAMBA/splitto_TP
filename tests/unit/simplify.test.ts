@@ -57,6 +57,24 @@ describe('simplifyDebts', () => {
     }
   });
 
+  // ─── Tests additionnels pour tuer les mutants survivants (tri) ──────────────
+
+  it('le plus grand créditeur est toujours remboursé en premier (ordre du tri)', () => {
+    // Tue les mutants: remove sort, ArrowFunction sort, sur sortedCreditors
+    // Insertion order met z:30 avant y:50, mais le tri desc doit mettre y:50 en premier
+    const result = simplifyDebts({ z: 30, y: 50, c: -80 });
+    // y est le plus grand créditeur → il doit recevoir le premier règlement
+    expect(result[0].to).toBe('y');
+  });
+
+  it('le plus grand débiteur paie en premier (ordre du tri)', () => {
+    // Tue les mutants: remove sort, ArrowFunction sort, sur sortedDebtors
+    // Insertion order met z:-30 avant y:-50, mais le tri asc doit mettre y:-50 en premier
+    const result = simplifyDebts({ a: 80, z: -30, y: -50 });
+    // y est le plus grand débiteur (le plus négatif) → il doit payer en premier
+    expect(result[0].from).toBe('y');
+  });
+
   it('5 personnes — nombre minimum de settlements', () => {
     // 2 créditeurs, 3 débiteurs → minimum 3 settlements (max(2,3))
     const balances = { a: 50, b: 30, c: -20, d: -40, e: -20 };
