@@ -9,14 +9,28 @@
 
 import type { Balances, Settlement } from './types';
 
-export function simplifyDebts(balances: Balances): Settlement[] {
-  const settlements: Settlement[] = [];
-  const creditors = Object.entries(balances)
+type Entry = [id: string, balance: number];
+
+function sortedCreditors(balances: Balances): Entry[] {
+  return Object.entries(balances)
     .filter(([, b]) => b > 0)
     .sort((a, b) => b[1] - a[1]);
-  const debtors = Object.entries(balances)
+}
+
+function sortedDebtors(balances: Balances): Entry[] {
+  return Object.entries(balances)
     .filter(([, b]) => b < 0)
     .sort((a, b) => a[1] - b[1]);
+}
+
+function isSettled(amount: number): boolean {
+  return Math.abs(amount) < 1e-9;
+}
+
+export function simplifyDebts(balances: Balances): Settlement[] {
+  const settlements: Settlement[] = [];
+  const creditors = sortedCreditors(balances);
+  const debtors = sortedDebtors(balances);
 
   let ci = 0;
   let di = 0;
@@ -31,8 +45,8 @@ export function simplifyDebts(balances: Balances): Settlement[] {
     creditors[ci] = [creditorId, credit - amount];
     debtors[di] = [debtorId, debt + amount];
 
-    if (creditors[ci][1] < 1e-9) ci++;
-    if (-debtors[di][1] < 1e-9) di++;
+    if (isSettled(creditors[ci][1])) ci++;
+    if (isSettled(-debtors[di][1])) di++;
   }
 
   return settlements;
