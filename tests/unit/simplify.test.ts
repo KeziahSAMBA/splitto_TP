@@ -21,4 +21,12 @@ describe('simplifyDebts', () => {
     expect(result).toContainEqual({ from: 'b', to: 'a', amount: 20 });
     expect(result).toContainEqual({ from: 'c', to: 'a', amount: 10 });
   });
+
+  it('4 personnes circulaire : minimum 2 settlements (pas 3)', () => {
+    // a: +30, b: -20, c: -10, d: 0
+    const result = simplifyDebts({ a: 30, b: -20, c: -10, d: 0 });
+    expect(result).toHaveLength(2);
+    expect(result).toContainEqual({ from: 'b', to: 'a', amount: 20 });
+    expect(result).toContainEqual({ from: 'c', to: 'a', amount: 10 });
+  });
 });
