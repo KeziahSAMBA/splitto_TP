@@ -29,4 +29,14 @@ describe('simplifyDebts', () => {
     expect(result).toContainEqual({ from: 'b', to: 'a', amount: 20 });
     expect(result).toContainEqual({ from: 'c', to: 'a', amount: 10 });
   });
+
+  it('groupe déjà soldé — retourne une liste vide', () => {
+    const result = simplifyDebts({ a: 0, b: 0, c: 0 });
+    expect(result).toEqual([]);
+  });
+
+  it('un seul membre avec solde nul — retourne une liste vide', () => {
+    const result = simplifyDebts({ a: 0 });
+    expect(result).toEqual([]);
+  });
 });
